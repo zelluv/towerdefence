@@ -44,37 +44,23 @@ function preload() {
   // load trees
   this.load.image('treeLarge', 'src/assets/treeGreen_large.png');
   this.load.image('treeSmall', 'src/assets/treeGreen_small.png');
+  // load goblin walk animation spritesheet
+  this.load.spritesheet('goblinWalk', 'src/assets/walk_8_128x128_down.png', { frameWidth: 128, frameHeight: 128 });
 }
 
 function create() {
-  // generate simple textures
+  // create goblin walk animation if spritesheet loaded
+  if (this.textures.exists('goblinWalk')) {
+    this.anims.create({
+      key: 'goblinWalkAnim',
+      frames: this.anims.generateFrameNumbers('goblinWalk', { start: 0, end: 7 }),
+      frameRate: 8,
+      repeat: -1
+    });
+  }
+
+  // generate simple textures for towers and bullets (keep these)
   const g = this.add.graphics();
-  g.fillStyle(0xff3333, 1);
-  g.fillCircle(10, 10, 10);
-  g.generateTexture('enemy', 20, 20);
-  g.clear();
-
-  g.fillStyle(0x00cc44, 1);
-  g.fillCircle(14, 14, 14);
-  g.generateTexture('heavyEnemy', 28, 28);
-  g.clear();
-
-  // big heavy enemy (boss-like) - larger & purple
-  g.fillStyle(0x8833ff, 1);
-  g.fillCircle(20, 20, 20);
-  g.generateTexture('bigHeavy', 40, 40);
-  g.clear();
-  
-  // boss (black) — massive health at wave 20
-  g.fillStyle(0x000000, 1);
-  g.fillCircle(26, 26, 26);
-  g.generateTexture('bossBlack', 52, 52);
-  g.clear();
-
-  g.fillStyle(0xffcc00, 1);
-  g.fillCircle(9, 9, 9);
-  g.generateTexture('fastEnemy', 18, 18);
-  g.clear();
 
   g.fillStyle(0x66ccff, 1);
   g.fillCircle(12, 12, 12);
@@ -429,47 +415,127 @@ function placeTower(x, y) {
 
 function spawnEnemy(scene) {
   const startPixel = gridToPixel(pathPoints[0].col, pathPoints[0].row);
-  const follower = scene.add.follower(path, startPixel.x, startPixel.y, 'enemy');
+  let follower;
+  const duration = 8000;
+  
+  if (scene.textures.exists('goblinWalk')) {
+    // use animated goblin sprite
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'goblinWalk');
+    follower.setDisplaySize(40, 40); // scale to grid size
+    follower.setTint(0xcccccc); // light gray tint for basic enemy
+    // adjust animation speed based on movement speed (baseline: 12000ms = 8fps)
+    const animSpeed = Math.round((12000 / duration) * 8);
+    follower.play('goblinWalkAnim');
+    follower.anims.msPerFrame = 1000 / animSpeed;
+  } else {
+    // fallback to generated texture
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'enemy');
+  }
+  
   follower.setDepth(2); // above terrain
-  const tween = follower.startFollow({ duration: 8000, rotateToPath: false, onComplete: () => {} });
+  const tween = follower.startFollow({ duration: duration, rotateToPath: true, rotationOffset: -90, onComplete: () => {} });
   const enemy = { sprite: follower, hp: 30, active: true, tween: tween };
   enemyGroup.push(enemy);
 }
 
 function spawnHeavyEnemy(scene) {
   const startPixel = gridToPixel(pathPoints[0].col, pathPoints[0].row);
-  const follower = scene.add.follower(path, startPixel.x, startPixel.y, 'heavyEnemy');
+  let follower;
+  const duration = 12000;
+  
+  if (scene.textures.exists('goblinWalk')) {
+    // use animated goblin sprite
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'goblinWalk');
+    follower.setDisplaySize(44, 44); // slightly larger
+    follower.setTint(0x999999); // medium gray tint for heavy enemy
+    // baseline animation speed (12000ms = 8fps)
+    const animSpeed = Math.round((12000 / duration) * 8);
+    follower.play('goblinWalkAnim');
+    follower.anims.msPerFrame = 1000 / animSpeed;
+  } else {
+    // fallback to generated texture
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'heavyEnemy');
+  }
+  
   follower.setDepth(2); // above terrain
-  const tween = follower.startFollow({ duration: 12000, rotateToPath: false, onComplete: () => {} });
+  const tween = follower.startFollow({ duration: duration, rotateToPath: true, rotationOffset: -90, onComplete: () => {} });
   const enemy = { sprite: follower, hp: 90, active: true, tween: tween };
   enemyGroup.push(enemy);
 }
 
 function spawnFastEnemy(scene) {
   const startPixel = gridToPixel(pathPoints[0].col, pathPoints[0].row);
-  const follower = scene.add.follower(path, startPixel.x, startPixel.y, 'fastEnemy');
+  let follower;
+  const duration = 6000;
+  
+  if (scene.textures.exists('goblinWalk')) {
+    // use animated goblin sprite
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'goblinWalk');
+    follower.setDisplaySize(36, 36); // smaller/faster
+    follower.setTint(0xbbbbbb); // slightly darker gray for fast enemy
+    // faster animation for faster movement (baseline: 12000ms = 8fps)
+    const animSpeed = Math.round((12000 / duration) * 8);
+    follower.play('goblinWalkAnim');
+    follower.anims.msPerFrame = 1000 / animSpeed;
+  } else {
+    // fallback to generated texture
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'fastEnemy');
+  }
+  
   follower.setDepth(2); // above terrain
-  const tween = follower.startFollow({ duration: 6000, rotateToPath: false, onComplete: () => {} });
+  const tween = follower.startFollow({ duration: duration, rotateToPath: true, rotationOffset: -90, onComplete: () => {} });
   const enemy = { sprite: follower, hp: 60, active: true, tween: tween };
   enemyGroup.push(enemy);
 }
 
 function spawnBigHeavyEnemy(scene) {
   const startPixel = gridToPixel(pathPoints[0].col, pathPoints[0].row);
-  const follower = scene.add.follower(path, startPixel.x, startPixel.y, 'bigHeavy');
+  let follower;
+  const duration = 16000;
+  
+  if (scene.textures.exists('goblinWalk')) {
+    // use animated goblin sprite
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'goblinWalk');
+    follower.setDisplaySize(50, 50); // larger
+    follower.setTint(0x666666); // dark gray tint for big heavy
+    // slower animation for slower movement (baseline: 12000ms = 8fps)
+    const animSpeed = Math.round((12000 / duration) * 8);
+    follower.play('goblinWalkAnim');
+    follower.anims.msPerFrame = 1000 / animSpeed;
+  } else {
+    // fallback to generated texture
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'bigHeavy');
+  }
+  
   follower.setDepth(2); // above terrain
   // very slow, big HP
-  const tween = follower.startFollow({ duration: 16000, rotateToPath: false, onComplete: () => {} });
+  const tween = follower.startFollow({ duration: duration, rotateToPath: true, rotationOffset: -90, onComplete: () => {} });
   const enemy = { sprite: follower, hp: 300, active: true, tween: tween };
   enemyGroup.push(enemy);
 }
 
 function spawnBossEnemy(scene) {
   const startPixel = gridToPixel(pathPoints[0].col, pathPoints[0].row);
-  const follower = scene.add.follower(path, startPixel.x, startPixel.y, 'bossBlack');
+  let follower;
+  const duration = 16000;
+  
+  if (scene.textures.exists('goblinWalk')) {
+    // use animated goblin sprite
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'goblinWalk');
+    follower.setDisplaySize(60, 60); // largest
+    follower.setTint(0x333333); // very dark gray tint for boss
+    // slower animation for slower movement (baseline: 12000ms = 8fps)
+    const animSpeed = Math.round((12000 / duration) * 8);
+    follower.play('goblinWalkAnim');
+    follower.anims.msPerFrame = 1000 / animSpeed;
+  } else {
+    // fallback to generated texture
+    follower = scene.add.follower(path, startPixel.x, startPixel.y, 'bossBlack');
+  }
+  
   follower.setDepth(2); // above terrain
   // same speed as bigHeavy (very slow)
-  const tween = follower.startFollow({ duration: 16000, rotateToPath: false, onComplete: () => {} });
+  const tween = follower.startFollow({ duration: duration, rotateToPath: true, rotationOffset: -90, onComplete: () => {} });
   const enemy = { sprite: follower, hp: 15000, active: true, tween: tween };
   enemyGroup.push(enemy);
 }
